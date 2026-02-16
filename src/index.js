@@ -9,7 +9,31 @@
  */
 
 export default {
-	async fetch(request, env, ctx) {
-		return new Response('Hello World!');
-	},
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const file = url.searchParams.get("file");
+
+    if (!file) {
+      return new Response("Missing file", { status: 400 });
+    }
+
+    // allow only .webp files
+    if (!file.endsWith(".webp") || file.includes("..")) {
+      return new Response("Not allowed", { status: 403 });
+    }
+
+    const key = `${file}`;
+    const object = await env.BUCKET.get(key);
+
+    if (!object) {
+      return new Response(`Not found: ${key}`, { status: 404 });
+    }
+
+    return new Response(object.body, {
+      headers: {
+        "Content-Type": "image/webp",
+        "Cache-Control": "public, max-age=31536000, immutable"
+      }
+    });
+  }
 };
